@@ -4,7 +4,12 @@ plugins {
 
 android {
     namespace 'com.frickbears.controller'
-    compileSdk 35
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId 'com.frickbears.controller'
