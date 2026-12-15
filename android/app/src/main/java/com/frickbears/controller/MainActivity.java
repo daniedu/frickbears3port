@@ -54,7 +54,17 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                // Probe the actual GL backend WebView picked; software (SwiftShader) is very slow.
+                v.evaluateJavascript("setTimeout(function(){var c=document.getElementById('canvas');" +
+                    "var g=c&&(c.getContext('webgl2')||c.getContext('webgl'));" +
+                    "var e=g&&g.getExtension('WEBGL_debug_renderer_info');" +
+                    "console.log('[fb-perf] renderer='+(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'unknown')" +
+                    "+' vendor='+(e?g.getParameter(e.UNMASKED_VENDOR_WEBGL):'?'))},6000)", null);
+            }
+        });
         web.setWebChromeClient(new WebChromeClient());
         web.setFocusable(true);
         web.requestFocus();
