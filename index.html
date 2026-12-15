@@ -2737,6 +2737,9 @@ document.getElementById("fbStart").addEventListener("click", function () {
 #fbTouch.hidepad .pad,#fbTouch.hidepad .acts{display:none}
 #fbTouch .b[data-k=RC].lk{outline:2px solid #f87171;outline-offset:-2px;background:rgba(248,113,113,.35)}
 #fbTouchTgl.show{display:block}
+/* FB-GAMEPAD: hide the whole touch UI while a pad is connected, but keep __fbTouch.on
+   true internally so right-stick freeroam look (fb_touch_dx/dy) still works. */
+#fbTouch.gp-active,#fbTouchTgl.gp-active{display:none!important}
 @media (max-height:360px){#fbTouch{--u:calc(clamp(50px,min(9vw,13vh),60px)*var(--s))}}
 </style>
 <div id="fbTouch" aria-hidden="true">
@@ -2779,6 +2782,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
   var root = document.getElementById("fbTouch"), tgl = document.getElementById("fbTouchTgl");
   var strip = document.getElementById("fbTouchStrip");
   var held = {};   // key name -> count of pointers holding it
+  var gpPrevOn = null; // FB-GAMEPAD: touch state to restore when a pad disconnects
   var OPS = [.45, .65, .85, 1], SZS = [.85, 1, 1.2], op = .8, sz = 1, lp = null, latched = false, lastDown = 0;
   function rcLabel() { var l = rcB.querySelector(".rcl"); if (l) l.textContent = rcMode ? "RIGHT" : "LEFT"; }
   var rcMode = false, rcDown = 0, rcTimer = 0, rcB = root.querySelector("[data-k=RC]"), hideB = strip.querySelector("[data-t=hide]");
@@ -2825,6 +2829,37 @@ document.getElementById("fbStart").addEventListener("click", function () {
   }
   function press(n) { held[n] = (held[n] || 0) + 1; if (held[n] === 1) { fire("keydown", n); } }
   function release(n) { if (!held[n]) return; held[n]--; if (held[n] === 0) { fire("keyup", n); } }
+  // FB-GAMEPAD: generic mouse dispatch (the touch helper above only sends right clicks)
+  function mouseAt(type, x, y, button) {
+    var cv = cvEl() || document.body;
+    var btn = button || 0;
+    cv.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window,
+      button: btn,
+      buttons: type === "mousedown" ? (btn === 2 ? 2 : 1) : (type === "mousemove" ? 0 : 0),
+      clientX: x, clientY: y }));
+  }
+  // FB-GAMEPAD: small public surface so gamepad.js can reuse the same event semantics
+  window.__fbGamepadBridge = {
+    key: function (n, down) { if (down) press(n); else release(n); },
+    tap: function (n) { press(n); setTimeout(function () { release(n); }, 45); },
+    mouseAt: mouseAt,
+    rcFire: function (type, x, y) { rcFire(type, x, y); },
+    look: function (dx, dy) { T.dx += dx; T.dy += dy; },
+    setOn: function (v) { T.on = !!v; },
+    setGamepadActive: function (v) {
+      if (v) {
+        if (gpPrevOn === null) gpPrevOn = T.on;
+        T.on = true;
+        root.classList.remove("on"); tgl.classList.remove("on", "show");
+        root.classList.add("gp-active"); tgl.classList.add("gp-active");
+      } else {
+        root.classList.remove("gp-active"); tgl.classList.remove("gp-active");
+        if (gpPrevOn !== null) { apply(gpPrevOn, false); gpPrevOn = null; }
+      }
+    },
+    setCursor: function (x, y) { lp = [x, y]; },
+    cursor: function () { return lp; }
+  };
   function releaseAll() {
     Object.keys(held).forEach(function (n) { if (held[n]) { held[n] = 0; fire("keyup", n); } });
     latched = false; skipB.classList.remove("lk");
@@ -2932,6 +2967,7 @@ document.getElementById("fbStart").addEventListener("click", function () {
   var iv = setInterval(function () { if (!document.getElementById("fbStart")) { clearInterval(iv); boot(); } }, 150);
 })();
 </script>
+<script src="gamepad.js"></script>
 <script>
 /* FB-PATCH-NOTES: optional patch notes + click guide overlay (player can switch the auto-popup off) */
 (function () {

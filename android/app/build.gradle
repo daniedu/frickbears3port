@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.frickbears.controller'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.frickbears.controller'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '0.1-controller-test'
+        buildConfigField 'String', 'GAME_URL', '"https://daniedu.github.io/frickbears3port/?build=vm"'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // No dependencies: plain framework WebView host.
+}
