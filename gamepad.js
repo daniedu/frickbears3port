@@ -56,6 +56,18 @@
   var nativeStamp = 0;
   var debugEl = null;
 
+  // ?gpperf=1 logs the WebGL renderer and real rAF fps to logcat every 2 s.
+  var perfOn = /[?&]gpperf=1/.test(location.search), perfFrames = 0, perfLast = 0;
+  if (perfOn) {
+    try {
+      var cv0 = document.getElementById("canvas");
+      var gl = cv0 && (cv0.getContext("webgl2") || cv0.getContext("webgl"));
+      var ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+      console.log("[fb-perf] renderer=" + (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl ? "unknown" : "no gl")) +
+        " vendor=" + (ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : "?"));
+    } catch (e) { console.log("[fb-perf] gl probe failed: " + e); }
+  }
+
   function canvas() { return document.getElementById("canvas"); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function dead(v, dz) { return Math.abs(v) < dz ? 0 : v; }
@@ -269,6 +281,14 @@
 
   function loop(now) {
     requestAnimationFrame(loop);
+    if (perfOn) {
+      perfFrames++;
+      if (now - perfLast > 2000) {
+        console.log("[fb-perf] raf_fps=" + (perfFrames * 1000 / (now - perfLast)).toFixed(1) +
+          " dt=" + (lastFrame ? ((now - lastFrame) | 0) + "ms" : "?") + " mode=" + GP.mode);
+        perfFrames = 0; perfLast = now;
+      }
+    }
     if (!GP.enabled) { lastFrame = now; return; }
     if (GP.mode === "native") {
       if (nativeStamp && Date.now() - nativeStamp > 1200) { nativeStamp = 0; GP.disconnectNative(); }
